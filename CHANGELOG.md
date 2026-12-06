@@ -2,6 +2,10 @@
 
 All notable changes to `Glacier.Bundle` are documented here.
 
+## v1.1.2
+
+- Aligned `Glacier.DocTree` (`1.3.2`), `Glacier.Graph` (`1.3.0`), `Glacier.Polaris` (`1.2.7`), and `Glacier.Vector` (`1.4.0`) package dependencies.
+
 ## v1.1.1
 
 - Updated package dependency alignment and build validation across `Glacier.DocTree`, `Glacier.Graph`, `Glacier.Polaris`, and `Glacier.Vector`.
