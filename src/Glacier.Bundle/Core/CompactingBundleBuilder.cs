@@ -8,7 +8,7 @@ namespace Glacier.Bundle.Core
 {
     /// <summary>
     /// An intelligent LLM context builder that respects token limits and reservations using active compaction strategies
-    /// (<see cref="CompactionStrategy.StrictPrune"/>, <see cref="CompactionStrategy.HeadTailTruncate"/>, <see cref="CompactionStrategy.ProportionalDecay"/>)
+    /// (<see cref="CompactionStrategy.StrictPrune"/>, <see cref="CompactionStrategy.HeadTailTruncate"/>, <see cref="CompactionStrategy.ProportionalDecay"/>, <see cref="CompactionStrategy.EntropyPrune"/>)
     /// and per-section <see cref="BundleSection.StrategyOverride"/> policies.
     /// </summary>
     public class CompactingBundleBuilder
@@ -283,6 +283,9 @@ namespace Glacier.Bundle.Core
                 case CompactionStrategy.ProportionalDecay:
                     CompactProportionalDecay(effectiveBudget, newlineLen, newlineTokens);
                     break;
+                case CompactionStrategy.EntropyPrune:
+                    CompactEntropyPrune(effectiveBudget, newlineLen, newlineTokens);
+                    break;
                 default:
                     CompactStrictPrune(effectiveBudget, newlineLen, newlineTokens);
                     break;
@@ -391,15 +394,13 @@ namespace Glacier.Bundle.Core
                 int oldDChars = DelimiterCharsFor(entry.Content, newlineLen);
                 int oldDTokens = DelimiterTokensFor(entry.Content, newlineTokens);
 
-                if (entry.StrategyOverride is CompactionStrategy.HeadTailTruncate or CompactionStrategy.ProportionalDecay)
+                if (entry.StrategyOverride is CompactionStrategy.HeadTailTruncate or CompactionStrategy.ProportionalDecay or CompactionStrategy.EntropyPrune)
                 {
                     int excess = currentWorking - maxBudget;
                     int allowed = entry.CachedTokens - excess;
                     if (allowed > 0)
                     {
-                        string compacted = entry.StrategyOverride == CompactionStrategy.HeadTailTruncate
-                            ? Budget.TruncateHeadTail(entry.Content, allowed)
-                            : Budget.TruncateToTokens(entry.Content, allowed);
+                        string compacted = CompactTextWithStrategy(entry.Content, allowed, entry.StrategyOverride.Value);
 
                         if (!string.IsNullOrEmpty(compacted))
                         {
@@ -453,6 +454,24 @@ namespace Glacier.Bundle.Core
                 defaultSectionStrategy: CompactionStrategy.ProportionalDecay,
                 weightByPriority: true);
         }
+
+        private void CompactEntropyPrune(int maxBudget, int newlineLen, int newlineTokens)
+        {
+            CompactWeightedWithWaterFilling(
+                maxBudget,
+                newlineLen,
+                newlineTokens,
+                defaultSectionStrategy: CompactionStrategy.EntropyPrune,
+                weightByPriority: true);
+        }
+
+        private string CompactTextWithStrategy(string content, int targetTokens, CompactionStrategy strategy) =>
+            strategy switch
+            {
+                CompactionStrategy.HeadTailTruncate => Budget.TruncateHeadTail(content, targetTokens),
+                CompactionStrategy.EntropyPrune => Budget.PruneByEntropy(content, targetTokens),
+                _ => Budget.TruncateToTokens(content, targetTokens)
+            };
 
         private void CompactWeightedWithWaterFilling(
             int maxBudget,
@@ -718,9 +737,7 @@ namespace Glacier.Bundle.Core
                         else if (targetTokens < e.CachedTokens)
                         {
                             int oldDelim = DelimiterTokensFor(e.Content, newlineTokens);
-                            string compacted = secStrategy == CompactionStrategy.HeadTailTruncate
-                                ? Budget.TruncateHeadTail(e.Content, targetTokens)
-                                : Budget.TruncateToTokens(e.Content, targetTokens);
+                            string compacted = CompactTextWithStrategy(e.Content, targetTokens, secStrategy);
 
                             if (oldDelim == 0 && !string.IsNullOrEmpty(compacted) && !compacted.EndsWith('\n'))
                             {
@@ -736,9 +753,7 @@ namespace Glacier.Bundle.Core
                                 }
                                 else
                                 {
-                                    compacted = secStrategy == CompactionStrategy.HeadTailTruncate
-                                        ? Budget.TruncateHeadTail(e.Content, adjustedTarget)
-                                        : Budget.TruncateToTokens(e.Content, adjustedTarget);
+                                    compacted = CompactTextWithStrategy(e.Content, adjustedTarget, secStrategy);
                                 }
                             }
 
@@ -877,9 +892,7 @@ namespace Glacier.Bundle.Core
                     }
 
                     string originalContent = sole.Content;
-                    string compacted = soleStrategy == CompactionStrategy.HeadTailTruncate
-                        ? Budget.TruncateHeadTail(originalContent, allowed)
-                        : Budget.TruncateToTokens(originalContent, allowed);
+                    string compacted = CompactTextWithStrategy(originalContent, allowed, soleStrategy);
 
                     sole.Content = compacted;
                     sole.CachedTokens = string.IsNullOrEmpty(compacted) ? 0 : Budget.Estimator.EstimateTokens(compacted);
@@ -897,9 +910,7 @@ namespace Glacier.Bundle.Core
                     while (lo <= hi)
                     {
                         int mid = lo + ((hi - lo) >> 1);
-                        string candidate = soleStrategy == CompactionStrategy.HeadTailTruncate
-                            ? Budget.TruncateHeadTail(originalContent, mid)
-                            : Budget.TruncateToTokens(originalContent, mid);
+                        string candidate = CompactTextWithStrategy(originalContent, mid, soleStrategy);
 
                         sole.Content = candidate;
                         _workEntries[lowestNonFixedIdx] = sole;
@@ -987,9 +998,7 @@ namespace Glacier.Bundle.Core
             while (lo <= hi)
             {
                 int mid = lo + ((hi - lo) >> 1);
-                string candidate = strategy == CompactionStrategy.HeadTailTruncate
-                    ? Budget.TruncateHeadTail(original, mid)
-                    : Budget.TruncateToTokens(original, mid);
+                string candidate = CompactTextWithStrategy(original, mid, strategy);
 
                 if (string.IsNullOrEmpty(candidate))
                 {
