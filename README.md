@@ -2,13 +2,13 @@
 
 # Glacier.Bundle
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](LICENSE)
+[![.NET 10+](https://img.shields.io/badge/.NET-10%2B-512bd4.svg)](https://dotnet.microsoft.com/)
 [![Native AOT](https://img.shields.io/badge/Native%20AOT-Ready-brightgreen.svg)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
 [![NuGet](https://img.shields.io/nuget/v/Glacier.Bundle.svg)](https://www.nuget.org/packages/Glacier.Bundle/)
-[![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-66fcf1.svg)](https://glaciersoftware.dev/)
+[![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-06b6d4.svg)](https://glaciersoftware.dev/)
 
-`Glacier.Bundle` is a prompt-assembly and token-budgeting library for .NET 10. It gives AI applications a single `BundleContext` registry to query across `Glacier.Polaris` tables, `Glacier.Vector` indices, `Glacier.Graph` networks, and `Glacier.DocTree` Markdown trees into one compact text frame.
+`Glacier.Bundle` is a prompt-assembly and token-budgeting library for .NET 10+. It gives AI applications a single `BundleContext` registry to query across `Glacier.Polaris` tables, `Glacier.Vector` indices, `Glacier.Graph` networks, and `Glacier.DocTree` Markdown trees into one compact text frame.
 
 It is built for LLM orchestration pipelines that pull structured records, graph hops, document sections, and dense vector hits under strict token limits and Native AOT constraints without reflection or `dynamic` dispatch.
 
