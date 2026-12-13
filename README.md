@@ -7,18 +7,21 @@
 [![Native AOT](https://img.shields.io/badge/Native%20AOT-Ready-brightgreen.svg)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
 [![NuGet](https://img.shields.io/nuget/v/Glacier.Bundle.svg)](https://www.nuget.org/packages/Glacier.Bundle/)
 [![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-06b6d4.svg)](https://glaciersoftware.dev/)
+[![Glacier Ecosystem](https://img.shields.io/badge/Glacier-Ecosystem-06b6d4.svg)](https://github.com/ian-cowley/Glacier.Ecosystem)
 
-`Glacier.Bundle` is a prompt-assembly and token-budgeting library for .NET 10+. It gives AI applications a single `BundleContext` registry to query across `Glacier.Polaris` tables, `Glacier.Vector` indices, `Glacier.Graph` networks, and `Glacier.DocTree` Markdown trees into one compact text frame.
+`Glacier.Bundle` is a prompt-assembly and token-budgeting library for `.NET 10+`. It gives AI pipelines a single `BundleContext` registry to query across `Glacier.Polaris` tables, `Glacier.Vector` indices, `Glacier.Graph` networks, and `Glacier.DocTree` Markdown trees into one compact prompt frame.
 
-It is built for LLM orchestration pipelines that pull structured records, graph hops, document sections, and dense vector hits under strict token limits and Native AOT constraints without reflection or `dynamic` dispatch.
+Under the hood, `BundleContext` keeps backend stores independent and non-owning inside `ConcurrentDictionary` registries while memoizing search wrappers via `ConditionalWeakTable`. Query builders rent scratch buffers from `ArrayPool<T>.Shared`, enforce `TokenBudget` ceilings with per-section compaction (`StrictPrune`, `HeadTailTruncate`, `ProportionalDecay`), truncate along `StringInfo` grapheme boundaries without splitting surrogate pairs, and stream straight to `IBufferWriter<char>` under `<IsAotCompatible>true</IsAotCompatible>`.
 
-## Install
+![Glacier.Bundle Overview](assets/overview.jpg)
+
+## Quick Start
 
 ```powershell
 dotnet add package Glacier.Bundle
 ```
 
-## Quick Start
+Register context sources and assemble a token-budgeted bundle into an `ArrayBufferWriter<char>`:
 
 ```csharp
 using System.Buffers;
@@ -37,25 +40,36 @@ var writer = new ArrayBufferWriter<char>();
 builder.WriteTo(writer);
 ```
 
-## What You Can Do
+## Capabilities & Highlights
 
-- **Register multiple stores (`BundleContext`):** Bind named keys to `DataFrame`, typed tabular objects (`RegisterTabularData<T>`), `GraphStore`, `CsrGraphStore`, `DocNode`, `VectorIndex`, and `HnswVectorIndex` inside one thread-safe registry.
-- **Assemble formatted context (`BundleBuilder`):** Chain `BeginBundle`, `AppendTabularRow`, `AppendDataFrame`, `AppendGraphTopology`, `AppendCsrGraphTopology`, `AppendDocumentTreeSection`, `AppendVectorContext`, and `AppendHnswVectorContext` into a structured prompt string.
-- **Enforce hard token budgets (`CompactingBundleBuilder` & `TokenBudget`):** Reserve header/footer headroom, honor `TokenBudget.AvailableBudget`, override compaction per section (`StrictPrune`, `HeadTailTruncate`, `ProportionalDecay`), and stream straight to `IBufferWriter<char>` via `WriteTo`.
-- **Estimate & truncate text safely (`HeuristicTokenEstimator`):** Estimate token budgets cleanly and truncate text along Unicode `StringInfo` grapheme and word boundaries without splitting surrogate pairs or emojis.
+- **Non-Owning Multi-Store Registry (`BundleContext`):** Bind named keys to `DataFrame`, typed tabular records (`RegisterTabularData<T>`), `GraphStore`, `CsrGraphStore`, `DocNode`, `VectorIndex`, and `HnswVectorIndex` inside one thread-safe lookup table.
+- **Fluent Prompt Assembly (`BundleBuilder`):** Chain `AppendTabularRow`, `AppendDataFrame`, `AppendGraphTopology`, `AppendCsrGraphTopology`, `AppendDocumentTreeSection`, `AppendVectorContext`, and `AppendHnswVectorContext` into structured sections.
+- **Hard Token Budgets (`CompactingBundleBuilder` & `TokenBudget`):** Reserve header/footer tokens upfront, override compaction strategies per section, and write formatted output directly to `IBufferWriter<char>` with zero intermediate string concatenation.
+- **Grapheme-Safe Truncation (`HeuristicTokenEstimator`):** Estimate token counts or plug in a custom `ITokenEstimator`, truncating text cleanly at `StringInfo` grapheme and word boundaries.
 
-## Platform & Compatibility
+## Go Deeper
 
-`Glacier.Bundle` targets `.NET 10` (`net10.0`) with `<IsAotCompatible>true</IsAotCompatible>` and zero reflection-based `dynamic` lookups.
+- [Getting Started Tutorial](docs/tutorials/01_getting_started.md) — Build your first token-budgeted bundle in 5 minutes
+- [User Manual](docs/manual.md) — Complete API reference for `BundleContext`, `BundleBuilder`, `CompactingBundleBuilder`, and `TokenBudget`
+- [Architecture](docs/architecture.md) — Thread-safe registries, `ConditionalWeakTable` wrappers, pooled buffers, and grapheme safety
+- [Benchmarks](docs/benchmarks.md) — Measured `CompactingBundleBuilder.WriteTo`, `HeuristicTokenEstimator`, and 4-engine synthesis latencies
+- [Sample Demo](samples/Glacier.Bundle.Demo/Program.cs) · [Changelog](CHANGELOG.md)
 
-## Documentation
+## Part of the Glacier Ecosystem
 
-- [User Manual](docs/manual.md) — Complete API reference for `BundleContext`, `BundleBuilder`, `CompactingBundleBuilder`, `TokenBudget`, and sample demo usage
-- [Architecture](docs/architecture.md) — Thread-safe registries, `ConditionalWeakTable` search wrappers, `ArrayPool<T>` query scratch buffers, and Unicode truncation
-- [Changelog](CHANGELOG.md) — Release history (`v1.1.0` – `v1.1.1`)
+`Glacier.Bundle` is the prompt compiler tying retrieval engines together inside the **[Glacier Ecosystem](https://github.com/ian-cowley/Glacier.Ecosystem)**:
 
-## License & Credits
+- [Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris) — Columnar `DataFrame` tables formatted by `AppendDataFrame`
+- [Glacier.Vector](https://github.com/ian-cowley/Glacier.Vector) — Exact and HNSW similarity hits formatted by `AppendHnswVectorContext`
+- [Glacier.Graph](https://github.com/ian-cowley/Glacier.Graph) — Forward-Star and CSR neighborhoods formatted by `AppendCsrGraphTopology`
+- [Glacier.DocTree](https://github.com/ian-cowley/Glacier.DocTree) — Heading-aware Markdown sections formatted by `AppendDocumentTreeSection`
+- [Glacier.MemEx](https://github.com/ian-cowley/Glacier.MemEx) — Episodic memory engine sharing `ITokenEstimator` and `TokenBudget`
 
-Licensed under the [MIT License](LICENSE).
+## Credits & Support
 
-Developed by Ian Cowley, Antigravity (Google DeepMind) and Claude.
+Created by **Ian Cowley** — **[Glacier Software](https://glaciersoftware.dev/)** · Developed with Antigravity (Google DeepMind) and Claude · [MIT License](LICENSE)
+
+- **Website & Docs:** [glaciersoftware.dev](https://glaciersoftware.dev/)
+- **All Repositories:** [github.com/ian-cowley](https://github.com/ian-cowley)
+- **GitHub Sponsors:** [github.com/sponsors/ian-cowley](https://github.com/sponsors/ian-cowley)
+- **Buy Me a Coffee:** [buymeacoffee.com/glaciersoftware](https://buymeacoffee.com/glaciersoftware)
