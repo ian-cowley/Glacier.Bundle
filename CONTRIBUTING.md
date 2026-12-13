@@ -37,8 +37,8 @@ By participating in this project, you are expected to uphold our Code of Conduct
 
 ## Style Guide
 *   Use standard C# coding conventions.
-*   Ensure all public methods have XML documentation.
-*   Ensure the integration tests run and pass cleanly.
+*   Verify all public methods have XML documentation.
+*   Confirm the integration tests run and pass cleanly.
 
 ## Questions?
 Feel free to open an issue with the tag `question`.
