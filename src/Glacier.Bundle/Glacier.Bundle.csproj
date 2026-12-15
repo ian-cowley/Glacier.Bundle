@@ -8,8 +8,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Version>1.2.0</Version>
-    <PackageReleaseNotes>v1.2.0: Added CompactionStrategy.EntropyPrune, TokenBudget.PruneByEntropy, ITokenSurprisalScorer, and fast offline AdaptiveMarkovSurprisalScorer for surprisal-weighted context compaction.</PackageReleaseNotes>
+    <Version>1.2.1</Version>
+    <PackageReleaseNotes>v1.2.1: Aligned Glacier.Vector 2.0.0 package dependency.</PackageReleaseNotes>
     <PackageId>Glacier.Bundle</PackageId>
     <Authors>Ian Cowley</Authors>
     <Company>Glacier</Company>
