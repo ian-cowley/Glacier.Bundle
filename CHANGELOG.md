@@ -2,6 +2,10 @@
 
 All notable changes to `Glacier.Bundle` are documented here.
 
+## v1.2.1 (2026-12-15)
+
+- Aligned `Glacier.Vector` (`2.0.0`) package dependency.
+
 ## v1.2.0 (2026-12-09)
 
 - **Surprisal-Weighted Context Compaction (`CompactionStrategy.EntropyPrune`):** Added `ITokenSurprisalScorer`, fast offline `AdaptiveMarkovSurprisalScorer`, and `TokenBudget.PruneByEntropy` integrated into `CompactingBundleBuilder` so high-information tokens (errors, identifiers, unique facts) are preserved while repetitive boilerplate is pruned under tight token budgets.
