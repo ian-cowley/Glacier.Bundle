@@ -12,9 +12,9 @@ namespace Glacier.Bundle.Budgeting
 
         public HeuristicTokenEstimator(double charsPerToken = 4.0)
         {
-            if (charsPerToken <= 0 || double.IsNaN(charsPerToken) || double.IsInfinity(charsPerToken))
+            if (charsPerToken < 1e-3 || double.IsNaN(charsPerToken) || double.IsInfinity(charsPerToken))
             {
-                throw new ArgumentOutOfRangeException(nameof(charsPerToken), "Chars per token must be a finite number greater than zero.");
+                throw new ArgumentOutOfRangeException(nameof(charsPerToken), "Chars per token must be a finite number >= 1e-3.");
             }
             CharsPerToken = charsPerToken;
         }
@@ -36,7 +36,12 @@ namespace Glacier.Bundle.Budgeting
                 return 0;
             }
 
-            return Math.Max(1, (int)Math.Ceiling(charLength / CharsPerToken));
+            double raw = Math.Ceiling(charLength / CharsPerToken);
+            if (raw >= int.MaxValue || double.IsNaN(raw) || double.IsInfinity(raw))
+            {
+                return int.MaxValue;
+            }
+            return Math.Max(1, (int)raw);
         }
 
         public string TruncateToTokens(string text, int maxTokens)
